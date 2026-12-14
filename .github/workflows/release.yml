@@ -28,7 +28,24 @@ jobs:
           ./gradlew :scizor:assembleRelease :scizor:testDebugUnitTest \
                     :sample:assembleDebug :sample:assembleRelease
 
+      - name: Check for an existing release
+        # A release cut by hand (gh release create) right after pushing the tag
+        # already has its notes. Running the create step over it appends the
+        # generated notes to that body, which duplicates the "Full Changelog"
+        # link — so only create the release when nobody has yet.
+        id: existing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME already exists — leaving its notes alone"
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Create GitHub release
+        if: steps.existing.outputs.exists != 'true'
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
