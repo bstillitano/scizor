@@ -42,6 +42,28 @@ class ScizorFacadeTest {
     }
 
     @Test
+    fun `show does not stack a second menu on top of an open one`() {
+        val app = RuntimeEnvironment.getApplication()
+        Scizor.start(app)
+        val shadowApp = org.robolectric.Shadows.shadowOf(app)
+        shadowApp.clearNextStartedActivities()
+
+        Scizor.show()
+
+        // Robolectric does not model the task stack, so assert the contract the
+        // platform enforces: SINGLE_TOP routes a repeat launch (a second shake
+        // while the menu is showing) to the existing instance instead of
+        // creating another one above it.
+        val intent = shadowApp.nextStartedActivity
+        assertNotNull(intent)
+        assertEquals(com.scizor.core.ScizorActivity::class.java.name, intent.component?.className)
+        assertTrue(
+            "show() must launch the menu single-top",
+            (intent.flags and android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP) != 0,
+        )
+    }
+
+    @Test
     fun `dismiss is a no-op when the menu is not open`() {
         val app = RuntimeEnvironment.getApplication()
         Scizor.start(app)

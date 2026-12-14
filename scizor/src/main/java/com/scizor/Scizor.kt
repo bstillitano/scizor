@@ -173,7 +173,10 @@ object Scizor {
     fun wrapAppearance(base: Context): Context =
         com.scizor.feature.appearance.AppearanceOverrides.wrap(base)
 
-    /** Opens the debug menu. No-op if [start] has not been called. */
+    /**
+     * Opens the debug menu. No-op if [start] has not been called, or if the menu
+     * is already the screen on top.
+     */
     fun show() {
         val context = application
         if (context == null) {
@@ -181,8 +184,11 @@ object Scizor {
             return
         }
         runCatching {
+            // SINGLE_TOP so a repeat call while the menu is already showing — a
+            // second shake, most commonly — is delivered to the existing instance
+            // rather than stacking another menu on top of it.
             val intent = Intent(context, ScizorActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             context.startActivity(intent)
         }.onFailure {
             android.util.Log.w(
